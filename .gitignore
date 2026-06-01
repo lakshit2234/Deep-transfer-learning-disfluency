@@ -1,0 +1,25 @@
+﻿# Large data files
+data/wavs/
+data/clips/
+data/mels/
+data/sep28k_repo/
+
+# Model checkpoints
+outputs/models/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# MLflow runs
+outputs/logs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db

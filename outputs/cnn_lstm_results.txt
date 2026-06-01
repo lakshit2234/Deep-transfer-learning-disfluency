@@ -1,0 +1,18 @@
+CNN+LSTM Results
+========================================
+macro_f1: 0.1065
+weighted_f1: 0.3001
+micro_f1: 0.4696
+accuracy: 0.4696
+UAR: 0.1667
+macro_precision: 0.0783
+macro_recall: 0.1667
+cohen_kappa: 0.0000
+f1_NoStutter: 0.6391
+f1_Interjection: 0.0000
+f1_Block: 0.0000
+f1_Prolongation: 0.0000
+f1_WordRepetition: 0.0000
+f1_SoundRepetition: 0.0000
+auc_roc_macro: 0.5000
+auc_roc_weighted: 0.5000

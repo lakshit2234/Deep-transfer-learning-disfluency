@@ -1,0 +1,18 @@
+% TABLE II — Ablation Study
+\begin{table}[t]
+\caption{Ablation study on SEP-28k test set. Each row adds one component. Best result in bold.}
+\label{tab:ablation}
+\centering
+\begin{tabular}{lcccc}
+\hline
+\textbf{Configuration} & \textbf{Params} & \textbf{Macro F1} & \textbf{$\Delta$} & \textbf{Key Change} \\
+\hline
+CNN Baseline (no transfer) & 522 K & 0.1150 & — & From-scratch CNN on mel-spec \\
+Wav2Vec2 frozen + head only & 198 K & 0.1203 & +0.0053 & Frozen backbone, head trained \\
+Wav2Vec2 + top 2 layers FT & 12.2 M & 0.1297 & +0.0147 & Unfreeze last 2 transformer layers \\
+Wav2Vec2 + top 4 layers FT & 19.5 M & 0.1404 & +0.0254 & Unfreeze last 4 transformer layers \\
+\textbf{Wav2Vec2 full FT (all layers)} & \textbf{90.4 M} & \textbf{0.1644} & \textbf{+0.0494} & \textbf{Unfreeze all 12 layers + head} \\
+Learned Weighted Ensemble & 90.9 M & 0.1590 & +0.0440 & Wav2Vec2 + BiLSTM + CNN fusion \\
+\hline
+\end{tabular}
+\end{table}

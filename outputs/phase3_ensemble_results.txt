@@ -1,0 +1,14 @@
+Phase 3 — Ensemble Results
+========================================
+
+Individual_Wav2Vec2: 0.1644
+Individual_BiLSTM: 0.1203
+Individual_CNN: 0.1150
+Ensemble_SoftVoting: 0.1481
+Ensemble_LearnedWeighted: 0.1590
+Ensemble_Stacking: 0.1264
+
+Best ensemble: Ensemble_LearnedWeighted  F1=0.1590
+Best individual: Wav2Vec2  F1=0.1644
+Improvement over best individual: -0.0054
+Improvement over CNN baseline: +0.0441

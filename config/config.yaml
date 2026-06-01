@@ -1,0 +1,168 @@
+# =============================================================
+#  Deep Transfer Learning for Speech Disfluency Detection
+#  Master Configuration
+# =============================================================
+
+project:
+  name: "DisfluencyDetection"
+  version: "1.0.0"
+  seed: 42
+
+# -------------------------------------------------------------
+# PATHS
+# -------------------------------------------------------------
+paths:
+  manifest:    "data/manifest.csv"
+  clips_dir:   "data/clips"
+  output_dir:  "outputs"
+  models_dir:  "outputs/models"
+  logs_dir:    "outputs/logs"
+  figures_dir: "outputs/figures"
+
+# -------------------------------------------------------------
+# DATASET
+# -------------------------------------------------------------
+dataset:
+  sample_rate: 16000
+  clip_duration: 3.0          # seconds (all SEP-28k clips are 3s)
+  n_classes: 6
+  classes:
+    - "NoStutter"
+    - "Interjection"
+    - "Block"
+    - "Prolongation"
+    - "WordRepetition"
+    - "SoundRepetition"
+  class_weights:              # inverse-frequency weights for CrossEntropyLoss
+    NoStutter:       0.355
+    Interjection:    1.104
+    Block:           1.309
+    Prolongation:    1.716
+    WordRepetition:  1.892
+    SoundRepetition: 2.508
+
+  split:
+    train: 0.70
+    val:   0.15
+    test:  0.15
+    stratify: true            # stratified split to preserve class ratios
+
+# -------------------------------------------------------------
+# FEATURES
+# -------------------------------------------------------------
+features:
+  # Mel Spectrogram
+  n_mels: 128
+  n_fft: 1024
+  hop_length: 160             # 10ms hop at 16kHz
+  win_length: 400             # 25ms window
+  fmin: 0
+  fmax: 8000
+
+  # MFCC
+  n_mfcc: 40
+  use_delta: true             # append Δ and ΔΔ → 120-dim total
+
+  # Input shape for CNN (channels, freq, time)
+  # 3s @ 16kHz / hop 160 → ~300 frames
+  input_channels: 1
+  input_freq: 128             # n_mels
+  input_time: 301             # frames
+
+# -------------------------------------------------------------
+# AUGMENTATION
+# -------------------------------------------------------------
+augmentation:
+  enabled: true
+  train_only: true
+  time_stretch:
+    enabled: true
+    min_rate: 0.9
+    max_rate: 1.1
+    p: 0.4
+  pitch_shift:
+    enabled: true
+    min_semitones: -2
+    max_semitones: 2
+    p: 0.4
+  add_noise:
+    enabled: true
+    min_snr_db: 10
+    max_snr_db: 20
+    p: 0.3
+  spec_augment:
+    enabled: true
+    freq_mask_param: 20       # mask up to 20 mel bins
+    time_mask_param: 30       # mask up to 30 frames
+    n_freq_masks: 2
+    n_time_masks: 2
+    p: 0.5
+
+# -------------------------------------------------------------
+# BASELINE CNN  (Phase 1 benchmark — no transfer learning)
+# -------------------------------------------------------------
+baseline:
+  model_name: "BaselineCNN"
+  in_channels: 1
+  conv_layers:
+    - {out_channels: 32,  kernel: 3, stride: 1, pool: 2}
+    - {out_channels: 64,  kernel: 3, stride: 1, pool: 2}
+    - {out_channels: 128, kernel: 3, stride: 1, pool: 2}
+    - {out_channels: 256, kernel: 3, stride: 1, pool: 2}
+  fc_hidden: 512
+  dropout: 0.5
+
+  training:
+    epochs: 30
+    batch_size: 64
+    learning_rate: 1.0e-3
+    weight_decay: 1.0e-4
+    optimizer: "adam"
+    scheduler: "cosine"       # CosineAnnealingLR
+    warmup_epochs: 3
+    early_stopping_patience: 7
+    grad_clip: 1.0
+    precision: "bf16-mixed"   # RTX 5070 Blackwell supports bf16
+
+# -------------------------------------------------------------
+# TRANSFER LEARNING  (Phase 2 — filled in later)
+# -------------------------------------------------------------
+transfer:
+  wav2vec2:
+    model_id: "facebook/wav2vec2-base"
+    freeze_feature_extractor: true
+    unfreeze_layers: 4        # fine-tune last 4 transformer layers
+    learning_rate: 1.0e-5
+    batch_size: 16            # smaller batch for 8GB VRAM
+
+  hubert:
+    model_id: "facebook/hubert-base-ls960"
+    freeze_feature_extractor: true
+    unfreeze_layers: 4
+    learning_rate: 1.0e-5
+    batch_size: 16
+
+  whisper:
+    model_id: "openai/whisper-small"
+    encoder_only: true        # use encoder as frozen feature extractor
+    freeze_all: true
+    learning_rate: 1.0e-4
+    batch_size: 32
+
+# -------------------------------------------------------------
+# ENSEMBLE  (Phase 3 — filled in later)
+# -------------------------------------------------------------
+ensemble:
+  strategy: "learned_weighted"   # soft | learned_weighted | stacking
+  meta_learner: "xgboost"
+  cv_folds: 5
+
+# -------------------------------------------------------------
+# LOGGING
+# -------------------------------------------------------------
+logging:
+  use_mlflow: true
+  use_wandb: false
+  experiment_name: "disfluency_detection"
+  log_every_n_steps: 10
+  save_top_k: 3              # keep best 3 checkpoints per run

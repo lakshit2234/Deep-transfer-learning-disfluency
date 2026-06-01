@@ -1,0 +1,18 @@
+Wav2Vec2+BiLSTM Results
+========================================
+macro_f1: 0.1203
+weighted_f1: 0.2974
+micro_f1: 0.4343
+accuracy: 0.4343
+UAR: 0.1671
+macro_precision: 0.1030
+macro_recall: 0.1671
+cohen_kappa: -0.0047
+f1_NoStutter: 0.6169
+f1_Interjection: 0.0000
+f1_Block: 0.0000
+f1_Prolongation: 0.0254
+f1_WordRepetition: 0.0000
+f1_SoundRepetition: 0.0794
+auc_roc_macro: 0.4963
+auc_roc_weighted: 0.4964

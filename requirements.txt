@@ -1,0 +1,117 @@
+# ============================================================
+#  Deep Transfer Learning for Speech Disfluency Detection
+#  requirements.txt
+#
+#  Hardware : NVIDIA RTX 5070 8GB (Blackwell — sm_120)
+#  RAM      : 16 GB
+#  Python   : 3.11.9
+#  CUDA     : 12.8  (required for Blackwell support)
+#
+#  ⚠️  DO NOT pip install torch from this file directly.
+#  Install PyTorch FIRST using the command below, then:
+#       pip install -r requirements.txt
+#
+#  STEP 1 — Install PyTorch (Blackwell / CUDA 12.8):
+#  pip install torch==2.7.0+cu128 torchaudio==2.7.0+cu128 \
+#      --index-url https://download.pytorch.org/whl/cu128
+#
+#  STEP 2 — Install everything else:
+#  pip install -r requirements.txt
+# ============================================================
+
+
+# ------------------------------------------------------------
+# 1. CORE DEEP LEARNING
+# ------------------------------------------------------------
+# torch and torchaudio installed separately (see above)
+pytorch-lightning==2.4.0          # clean train loops, trainer API
+torchmetrics==1.4.3               # F1, AUC, UAR — all in one
+accelerate==1.3.0                 # HuggingFace distributed + mixed precision
+
+
+# ------------------------------------------------------------
+# 2. HUGGINGFACE ECOSYSTEM (Wav2Vec2, HuBERT, Whisper)
+# ------------------------------------------------------------
+transformers==4.49.0              # Wav2Vec2, HuBERT, WhisperModel
+datasets==3.3.2                   # SEP-28k loading & streaming
+evaluate==0.4.3                   # standardised metric computation
+huggingface-hub==0.28.1           # model card, push_to_hub
+
+
+# ------------------------------------------------------------
+# 3. AUDIO PROCESSING
+# ------------------------------------------------------------
+librosa==0.10.2.post1             # MFCC, Mel-spectrogram, pitch
+soundfile==0.12.1                 # fast .wav I/O (libsndfile backend)
+audioread==3.0.1                  # fallback audio decoder for librosa
+noisereduce==3.0.2                # spectral gating noise reduction
+webrtcvad-wheels==2.0.14          # VAD — pre-built, no C++ compiler needed
+pydub==0.25.1                     # audio slicing / format conversion
+audiomentations==0.40.0           # augmentation: noise, pitch, stretch
+torch-audiomentations==0.11.1     # GPU-accelerated augmentation
+
+
+# ------------------------------------------------------------
+# 4. FEATURE ENGINEERING
+# ------------------------------------------------------------
+numpy==1.26.4                     # 1.x — stable with scipy/librosa on 3.11
+scipy==1.13.1                     # signal processing, filtering
+pandas==2.2.3                     # metadata, labels, EDA
+opensmile==2.5.0                  # eGeMAPS / ComParE feature sets (optional)
+
+
+# ------------------------------------------------------------
+# 5. ENSEMBLE & CLASSICAL ML
+# ------------------------------------------------------------
+scikit-learn==1.5.2               # stacking, meta-learner, metrics
+xgboost==2.1.3                    # meta-learner for stacking ensemble
+lightgbm==4.5.0                   # alternative meta-learner (ablation)
+imbalanced-learn==0.12.4          # SMOTE, class-weight handling
+
+
+# ------------------------------------------------------------
+# 6. EXPERIMENT TRACKING & CONFIG
+# ------------------------------------------------------------
+mlflow==2.19.0                    # local experiment tracking (no cloud needed)
+wandb==0.19.6                     # optional: richer dashboards
+pyyaml==6.0.2                     # config files (config.yaml per experiment)
+omegaconf==2.3.0                  # Hydra-style nested config
+python-dotenv==1.0.1              # .env for API keys / paths
+
+
+# ------------------------------------------------------------
+# 7. VISUALISATION & ANALYSIS
+# ------------------------------------------------------------
+matplotlib==3.9.4
+seaborn==0.13.2
+plotly==5.24.1                    # interactive confusion matrices
+grad-cam==1.5.4                   # Grad-CAM for CNN interpretability
+shap==0.46.0                      # SHAP values for ensemble explainability
+
+
+# ------------------------------------------------------------
+# 8. STATISTICAL TESTING (IEEE rigour)
+# ------------------------------------------------------------
+statsmodels==0.14.4               # McNemar's test, Wilcoxon
+pingouin==0.5.5                   # Cohen's kappa, effect sizes
+
+
+# ------------------------------------------------------------
+# 9. UTILITIES
+# ------------------------------------------------------------
+tqdm==4.67.1                      # progress bars
+rich==13.9.4                      # beautiful terminal logging
+click==8.1.8                      # CLI entry points
+joblib==1.4.2                     # parallel preprocessing
+h5py==3.12.1                      # HDF5 — store extracted features to disk
+einops==0.8.0                     # tensor reshape ops (attention modules)
+packaging==24.2
+
+
+# ------------------------------------------------------------
+# 10. NOTEBOOK / REPORTING (optional but useful)
+# ------------------------------------------------------------
+ipykernel==6.29.5
+ipywidgets==8.1.5
+jupyterlab==4.3.4
+nbformat==5.10.4
