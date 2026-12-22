@@ -41,16 +41,17 @@ CLASS_TO_IDX: Dict[str, int] = {c: i for i, c in enumerate(CLASS_NAMES)}
 IDX_TO_CLASS: Dict[int, str] = {i: c for c, i in CLASS_TO_IDX.items()}
 
 # Inverse-frequency weights — only used by WeightedRandomSampler, NOT by loss fn
+# v2: w_k = N_train / (6 * N_k) on the episode-disjoint TRAIN split (manifest_v2.csv)
 CLASS_WEIGHTS = torch.tensor([
-    0.355,   # NoStutter
-    1.104,   # Interjection
-    1.309,   # Block
-    1.716,   # Prolongation
-    1.892,   # WordRepetition
-    2.508,   # SoundRepetition
+    0.376,   # NoStutter
+    1.048,   # Interjection
+    1.283,   # Block
+    1.802,   # Prolongation
+    1.617,   # WordRepetition
+    2.317,   # SoundRepetition
 ], dtype=torch.float32)
 
-MELS_DIR = Path("data/mels")
+MELS_DIR = Path("data/mels_v2")
 
 
 class SEP28kDataset(Dataset):
@@ -139,27 +140,26 @@ def make_splits(
     cfg,
     seed: int = 42,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Episode-disjoint split, read from the manifest's 'split' column
+    (built once by build_manifest_v2.py). No random clip-level split here."""
     df = pd.read_csv(manifest_path)
     print(f"\n[Dataset] Total clips: {len(df):,}")
 
     df = df[df["class_label"].isin(set(CLASS_NAMES))].reset_index(drop=True)
     print(f"[Dataset] After label filter: {len(df):,}")
 
-    sp = cfg.dataset.split
+    if "split" not in df.columns or "episode_key" not in df.columns:
+        raise ValueError("manifest has no 'split'/'episode_key' column. "
+                         "Use data/manifest_v2.csv (python build_manifest_v2.py).")
 
-    train_df, temp_df = train_test_split(
-        df,
-        test_size    = sp.val + sp.test,
-        stratify     = df["class_label"].values if sp.stratify else None,
-        random_state = seed,
-    )
-    val_df, test_df = train_test_split(
-        temp_df,
-        test_size    = 0.5,
-        stratify     = temp_df["class_label"].values if sp.stratify else None,
-        random_state = seed,
-    )
+    train_df = df[df["split"] == "train"].reset_index(drop=True)
+    val_df   = df[df["split"] == "val"].reset_index(drop=True)
+    test_df  = df[df["split"] == "test"].reset_index(drop=True)
+
+    tr, va, te = (set(x["episode_key"]) for x in (train_df, val_df, test_df))
+    assert not (tr & va) and not (tr & te) and not (va & te), "episode leak across splits"
     print(f"[Dataset] Train: {len(train_df):,} | Val: {len(val_df):,} | Test: {len(test_df):,}")
+    print(f"[Dataset] Episodes  Train: {len(tr)} | Val: {len(va)} | Test: {len(te)}  (disjoint)")
     return train_df, val_df, test_df
 
 
@@ -212,4 +212,4 @@ if __name__ == "__main__":
     print(f"\nSample mel shape : {mel.shape}")
     print(f"Label            : {label} → {IDX_TO_CLASS[label]}")
     print(f"Mel  min/max     : {mel.min():.3f} / {mel.max():.3f}")
-    print(f"\nDataset ready.")
+    print(f"\nDataset ready.")

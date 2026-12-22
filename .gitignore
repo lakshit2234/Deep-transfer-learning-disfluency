@@ -1,4 +1,4 @@
-﻿# Large data files
+# Large data files
 data/wavs/
 data/clips/
 data/mels/
@@ -23,3 +23,21 @@ outputs/logs/
 # OS
 .DS_Store
 Thumbs.db
+
+ffmpeg.zip
+
+sep28k.zip
+
+data/wavs_v2/
+data/clips_v2/
+data/mels_v2/
+data/wavs/
+data/clips/
+outputs_v2/
+outputs_v2/
+*.pt
+*.ckpt
+*.npz
+outputs/springer.zip
+mlruns/
+*.docx

@@ -29,8 +29,12 @@ from tqdm import tqdm
 from data.dataset import CLASS_NAMES, CLASS_TO_IDX, CLASS_WEIGHTS
 from models.bilstm_classifier import Wav2Vec2BiLSTMClassifier
 from utils.metrics import compute_metrics
+from utils.save_preds import save_preds
 
 SR, N_SAMPLES = 16000, 48000
+
+SEED = int(os.environ.get("SEED", 42))
+torch.manual_seed(SEED); np.random.seed(SEED); torch.cuda.manual_seed_all(SEED)
 
 
 class WaveformDataset(Dataset):
@@ -96,6 +100,7 @@ def main():
     cfg    = OmegaConf.load("config/config.yaml")
     device = torch.device("cuda")
     os.makedirs(cfg.paths.models_dir, exist_ok=True)
+    os.makedirs(cfg.paths.output_dir, exist_ok=True)
 
     EPOCHS   = 40
     BS       = 32    # larger batch — backbone is frozen (fast inference)
@@ -110,13 +115,9 @@ def main():
     print(f"{'='*60}\n")
 
     # ── Data ───────────────────────────────────────────────
-    df = pd.read_csv(cfg.paths.manifest)
-    df = df[df["class_label"].isin(CLASS_NAMES)].reset_index(drop=True)
-    train_df, temp_df = train_test_split(
-        df, test_size=0.3, stratify=df["class_label"], random_state=42)
-    val_df, test_df = train_test_split(
-        temp_df, test_size=0.5, stratify=temp_df["class_label"], random_state=42)
-    print(f"Train: {len(train_df):,} | Val: {len(val_df):,} | Test: {len(test_df):,}")
+    # Episode-disjoint split built once by build_manifest_v2.py (same for all models)
+    from data.dataset import make_splits
+    train_df, val_df, test_df = make_splits(cfg.paths.manifest, cfg, SEED)
 
     extractor = AutoFeatureExtractor.from_pretrained(cfg.transfer.wav2vec2.model_id)
     train_ds  = WaveformDataset(train_df, extractor, augment=True)
@@ -154,7 +155,7 @@ def main():
 
     # ── Training ───────────────────────────────────────────
     best_f1, no_improve, best_ckpt = 0.0, 0, \
-        os.path.join(cfg.paths.models_dir, "bilstm_best.pt")
+        os.path.join(cfg.paths.models_dir, f"bilstm_best_s{SEED}.pt")
 
     for epoch in range(EPOCHS):
         tr_loss, tr_acc = train_epoch(
@@ -179,10 +180,15 @@ def main():
     print(f"\nLoading best checkpoint (val F1={best_f1:.4f})...")
     model.load_state_dict(torch.load(best_ckpt, map_location=device))
     _, y_true, y_pred, y_prob = evaluate(model, test_loader, device)
+    _, yv_true, _, yv_prob = evaluate(model, val_loader, device)
+    save_preds(os.path.join(cfg.paths.output_dir, f"preds_bilstm_s{SEED}_test.npz"),
+               y_true, y_prob, test_df["clip_path"].values)
+    save_preds(os.path.join(cfg.paths.output_dir, f"preds_bilstm_s{SEED}_val.npz"),
+               yv_true, yv_prob, val_df["clip_path"].values)
 
     print(f"\n{'='*60}\n  BiLSTM — FINAL TEST RESULTS\n{'='*60}")
     results = compute_metrics(y_true, y_pred, y_prob, verbose=True)
-    out = os.path.join(cfg.paths.output_dir, "bilstm_test_results.txt")
+    out = os.path.join(cfg.paths.output_dir, f"bilstm_test_results_s{SEED}.txt")
     os.makedirs(cfg.paths.output_dir, exist_ok=True)
     with open(out, "w") as f:
         f.write("Wav2Vec2+BiLSTM Results\n" + "="*40 + "\n")
@@ -193,4 +199,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()

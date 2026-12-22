@@ -12,12 +12,12 @@ project:
 # PATHS
 # -------------------------------------------------------------
 paths:
-  manifest:    "data/manifest.csv"
-  clips_dir:   "data/clips"
-  output_dir:  "outputs"
-  models_dir:  "outputs/models"
-  logs_dir:    "outputs/logs"
-  figures_dir: "outputs/figures"
+  manifest:    "data/manifest_v2.csv"
+  clips_dir:   "data/clips_v2"
+  output_dir:  "outputs_v2"
+  models_dir:  "outputs_v2/models"
+  logs_dir:    "outputs_v2/logs"
+  figures_dir: "outputs_v2/figures"
 
 # -------------------------------------------------------------
 # DATASET
@@ -34,18 +34,18 @@ dataset:
     - "WordRepetition"
     - "SoundRepetition"
   class_weights:              # inverse-frequency weights for CrossEntropyLoss
-    NoStutter:       0.355
-    Interjection:    1.104
-    Block:           1.309
-    Prolongation:    1.716
-    WordRepetition:  1.892
-    SoundRepetition: 2.508
+    NoStutter:       0.376
+    Interjection:    1.048
+    Block:           1.283
+    Prolongation:    1.802
+    WordRepetition:  1.617
+    SoundRepetition: 2.317
 
   split:
     train: 0.70
     val:   0.15
     test:  0.15
-    stratify: true            # stratified split to preserve class ratios
+    stratify: true            # (unused in v2: split is episode-disjoint, see manifest_v2.csv 'split' column)
 
 # -------------------------------------------------------------
 # FEATURES
@@ -165,4 +165,4 @@ logging:
   use_wandb: false
   experiment_name: "disfluency_detection"
   log_every_n_steps: 10
-  save_top_k: 3              # keep best 3 checkpoints per run
+  save_top_k: 3              # keep best 3 checkpoints per run

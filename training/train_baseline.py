@@ -36,6 +36,7 @@ from sklearn.metrics import f1_score
 from data.dataset import make_dataloaders, CLASS_WEIGHTS, IDX_TO_CLASS
 from models.baseline_cnn import BaselineCNN
 from utils.metrics import compute_metrics, collect_predictions
+from utils.save_preds import save_preds
 
 
 # ──────────────────────────────────────────────────────────
@@ -174,11 +175,13 @@ class DisfluencyLightningModule(pl.LightningModule):
 def main():
     # ── Config ─────────────────────────────────────────────
     cfg = OmegaConf.load("config/config.yaml")
-    pl.seed_everything(cfg.project.seed, workers=True)
+    SEED = int(os.environ.get("SEED", cfg.project.seed))
+    pl.seed_everything(SEED, workers=True)
     torch.set_float32_matmul_precision("high")
 
     os.makedirs(cfg.paths.models_dir, exist_ok=True)
     os.makedirs(cfg.paths.logs_dir,   exist_ok=True)
+    os.makedirs(cfg.paths.output_dir, exist_ok=True)
 
     print("\n" + "=" * 60)
     print("  Deep Transfer Learning for Speech Disfluency")
@@ -193,7 +196,7 @@ def main():
     train_loader, val_loader, test_loader = make_dataloaders(
         manifest_path = cfg.paths.manifest,
         cfg           = cfg,
-        seed          = cfg.project.seed,
+        seed          = SEED,
         num_workers   = 0,      # Windows: must be 0 (no fork)
     )
     print(f"  Train batches : {len(train_loader)}")
@@ -208,7 +211,7 @@ def main():
     # ── Callbacks ──────────────────────────────────────────
     checkpoint_cb = ModelCheckpoint(
         dirpath    = cfg.paths.models_dir,
-        filename   = "baseline_cnn-{epoch:02d}-{val/macro_f1:.4f}",
+        filename   = f"baseline_cnn_s{SEED}" + "-{epoch:02d}-{val/macro_f1:.4f}",
         monitor    = "val/macro_f1",
         mode       = "max",
         save_top_k = cfg.logging.save_top_k,
@@ -230,7 +233,7 @@ def main():
     mlflow_logger = MLFlowLogger(
         experiment_name = cfg.logging.experiment_name,
         tracking_uri    = mlflow_uri,
-        run_name        = "baseline_cnn",
+        run_name        = f"baseline_cnn_s{SEED}",
     )
 
     # ── Trainer ────────────────────────────────────────────
@@ -257,6 +260,22 @@ def main():
 
     trainer.test(module, test_loader, ckpt_path="best")
 
+    # ── Save val/test probabilities from the best checkpoint ──
+    module.to("cuda").eval()
+    def _probs(loader):
+        ys, ps = [], []
+        with torch.no_grad():
+            for x, y in loader:
+                ps.append(torch.softmax(module(x.cuda()).float(), -1).cpu())
+                ys.append(y)
+        return torch.cat(ys).numpy(), torch.cat(ps).numpy()
+    yt, pt = _probs(test_loader)
+    yv, pv = _probs(val_loader)
+    save_preds(os.path.join(cfg.paths.output_dir, f"preds_cnn_s{SEED}_test.npz"),
+               yt, pt, test_loader.dataset.df["clip_path"].values)
+    save_preds(os.path.join(cfg.paths.output_dir, f"preds_cnn_s{SEED}_val.npz"),
+               yv, pv, val_loader.dataset.df["clip_path"].values)
+
     print("\n[DONE] Baseline CNN training complete.")
     print(f"  Models saved → {cfg.paths.models_dir}")
     print(f"  MLflow logs  → {cfg.paths.logs_dir}/mlruns")
@@ -264,4 +283,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()
