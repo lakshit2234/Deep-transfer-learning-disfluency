@@ -190,7 +190,7 @@ def main():
     print("ok fig_s4")
 
     # ------------------------------------------------------------ S5 (validation set)
-    step = 0.02
+    step = 0.05  # same grid as Algorithm 1 in the paper
     n1 = int(round(1 / step))
     a_vals = np.linspace(0, 1, n1 + 1)
     G = np.full((n1 + 1, n1 + 1), np.nan)  # rows: CNN weight, cols: W2V weight
@@ -206,7 +206,7 @@ def main():
     cm = LinearSegmentedColormap.from_list("f", ["#fff5eb", "#fd8d3c", "#d94801", "#7f2704"])
     im = axes[0].imshow(np.ma.masked_invalid(G), cmap=cm, origin="lower", extent=[0, 1, 0, 1],
                         aspect="auto", vmin=np.nanpercentile(G, 5), vmax=np.nanmax(G))
-    plt.colorbar(im, ax=axes[0], label="Validation macro F1")
+    plt.colorbar(im, ax=axes[0], label="Macro F1 (val.)", pad=0.03)
     axes[0].plot(a_vals[bj], a_vals[bi], "w*", ms=16, mec="k", zorder=5,
                  label=f"grid optimum ({a_vals[bi]:.2f}, {a_vals[bj]:.2f}, "
                        f"{1 - a_vals[bi] - a_vals[bj]:.2f})\nF1 = {G[bi, bj]:.3f}")
