@@ -41,3 +41,5 @@ outputs_v2/
 outputs/springer.zip
 mlruns/
 *.docx
+
+outputs/
